@@ -320,7 +320,7 @@ export function shouldTakeScreenshot(
 export function sanitizeObjectName(
   inputString: string | null | undefined
 ): string {
-  if (!inputString || inputString === '.' || inputString === '..') return '_';
+  if (!inputString) return '_';
 
   // Regular expressions for:
   /*eslint no-useless-escape: "off"*/
@@ -328,11 +328,17 @@ export function sanitizeObjectName(
   const wellKnownPrefixRegex = /^\.well-known\/acme-challenge\//;
 
   // Core sanitization:
-  return inputString
+  const sanitized = inputString
     .replace(wellKnownPrefixRegex, '_') // Replace forbidden prefix
     .replace(invalidCharactersRegex, '_') // replace invalid characters
     .trim() // Clean up any leading/trailing spaces
     .replace(/\s+/g, '_'); // Replace one or more spaces with underscores
+
+  // Checked after trimming so inputs like ' .. ' cannot become a relative
+  // path segment.
+  if (!sanitized || sanitized === '.' || sanitized === '..') return '_';
+
+  return sanitized;
 }
 
 export function getStoragePathToExecution(
@@ -355,11 +361,25 @@ export function getStoragePathToExecution(
       writeDestination += '/';
     }
 
-    writeDestination = path.join(
+    // `checkId` and `executionId` come from the `Check-Id` and
+    // `Synthetic-Execution-Id` request headers, so they are caller-controlled.
+    // Sanitize each into a single path segment so values like '../..' cannot
+    // escape the configured storage_location folder.
+    const folderPrefix = path.posix.normalize(writeDestination || '.');
+    writeDestination = path.posix.join(
       writeDestination,
-      storageParams.checkId,
-      storageParams.executionId
+      sanitizeObjectName(storageParams.checkId),
+      sanitizeObjectName(storageParams.executionId)
     );
+
+    // Defense in depth: never return a path outside the configured folder.
+    if (
+      folderPrefix !== '.' &&
+      folderPrefix !== './' &&
+      !writeDestination.startsWith(folderPrefix)
+    ) {
+      return '';
+    }
 
     return writeDestination;
   } catch (err) {
