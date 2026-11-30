@@ -261,6 +261,16 @@ describe('GCM Synthetics Broken Links Utilies', async () => {
       const expectedOutput = 'test_name';
       expect(sanitizeObjectName(input)).to.equal(expectedOutput);
     });
+
+    it('should not return "." or ".." after trimming whitespace', () => {
+      expect(sanitizeObjectName(' . ')).to.equal('_');
+      expect(sanitizeObjectName(' .. ')).to.equal('_');
+      expect(sanitizeObjectName('\t..\t')).to.equal('_');
+    });
+
+    it('should not return an empty string for whitespace-only input', () => {
+      expect(sanitizeObjectName('   ')).to.equal('_');
+    });
   });
 
   describe('shouldTakeScreenshot', () => {
@@ -338,6 +348,17 @@ describe('GCM Synthetics Broken Links Utilies', async () => {
     });
 
     it('should handle error by returning empty string', () => {
+      const optionsMissingScreenshotOptions =
+        {} as BrokenLinksResultV1_BrokenLinkCheckerOptions;
+
+      const result = getStoragePathToExecution(
+        storageParams,
+        optionsMissingScreenshotOptions
+      );
+      expect(result).to.equal('');
+    });
+
+    it('uses "_" for a missing check id', () => {
       const options = {
         screenshot_options: { storage_location: 'bucket' },
       } as BrokenLinksResultV1_BrokenLinkCheckerOptions;
@@ -352,7 +373,72 @@ describe('GCM Synthetics Broken Links Utilies', async () => {
         storageParamsUndefiniedCheckId,
         options
       );
-      expect(result).to.equal('');
+      expect(result).to.equal('_/exec456');
+    });
+
+    it('keeps real Cloud Monitoring ids unchanged', () => {
+      const options = {
+        screenshot_options: { storage_location: 'bucket/team-a/monitor-1' },
+      } as BrokenLinksResultV1_BrokenLinkCheckerOptions;
+
+      const result = getStoragePathToExecution(
+        {
+          ...storageParams,
+          checkId: 'my-check-id_123',
+          executionId: '4bf92f3577b34da6a3ce929d0e0e4736',
+        },
+        options
+      );
+      expect(result).to.equal(
+        'team-a/monitor-1/my-check-id_123/4bf92f3577b34da6a3ce929d0e0e4736'
+      );
+    });
+
+    describe('path traversal via Check-Id / Synthetic-Execution-Id', () => {
+      const options = {
+        screenshot_options: {
+          storage_location: 'bucket/expected-prefix/monitor-a',
+        },
+      } as BrokenLinksResultV1_BrokenLinkCheckerOptions;
+      const prefix = 'expected-prefix/monitor-a/';
+
+      const cases: Array<[string, string, string]> = [
+        ['../..', 'pwned-path', 'expected-prefix/monitor-a/.._../pwned-path'],
+        [
+          '../..',
+          'team-b/monitor-9/fake-exec',
+          'expected-prefix/monitor-a/.._../team-b_monitor-9_fake-exec',
+        ],
+        ['..', '..', 'expected-prefix/monitor-a/_/_'],
+        ['.', '.', 'expected-prefix/monitor-a/_/_'],
+        ['a/../../b', 'exec', 'expected-prefix/monitor-a/a_.._.._b/exec'],
+        ['/abs', 'exec', 'expected-prefix/monitor-a/_abs/exec'],
+        [' .. ', 'exec', 'expected-prefix/monitor-a/_/exec'],
+      ];
+
+      for (const [checkId, executionId, expected] of cases) {
+        it(`keeps checkId=${JSON.stringify(
+          checkId
+        )} executionId=${JSON.stringify(executionId)} inside prefix`, () => {
+          const result = getStoragePathToExecution(
+            { ...storageParams, checkId, executionId },
+            options
+          );
+          expect(result).to.equal(expected);
+          expect(result.startsWith(prefix)).to.be.true;
+        });
+      }
+
+      it('keeps traversal attempts inside a bucket-only storage_location', () => {
+        const result = getStoragePathToExecution(
+          { ...storageParams, checkId: '../..', executionId: '../../x' },
+          {
+            screenshot_options: { storage_location: 'bucket' },
+          } as BrokenLinksResultV1_BrokenLinkCheckerOptions
+        );
+        expect(result).to.equal('.._../.._.._x');
+        expect(result.split('/')).to.not.include('..');
+      });
     });
   });
 });
