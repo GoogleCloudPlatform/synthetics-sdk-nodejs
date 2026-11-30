@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.4](https://github.com/GoogleCloudPlatform/synthetics-sdk-nodejs/compare/synthetics-sdk-broken-links-v0.3.3...synthetics-sdk-broken-links-v0.3.4) (2026-11-30)
+
+
+### Bug Fixes
+
+* **broken-links:** Sanitize Check-Id and Synthetic-Execution-Id in screenshot storage path ([#188](https://github.com/GoogleCloudPlatform/synthetics-sdk-nodejs/pull/188)) ([f599b76](https://github.com/GoogleCloudPlatform/synthetics-sdk-nodejs/commit/f599b76ba2f2c032b55fc4f409ebcdac4dd745e2))
+
 ## [0.3.3](https://github.com/GoogleCloudPlatform/synthetics-sdk-nodejs/compare/synthetics-sdk-broken-links-v0.3.2...synthetics-sdk-broken-links-v0.3.3) (2026-11-24)
 
 
