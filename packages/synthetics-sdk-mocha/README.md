@@ -6,6 +6,8 @@ The Synthetics SDK Mocha is a framework that runs a provided mocha test suite, a
 
 ## Installation
 
+Requires Node.js `^20.19.0 || >=22.12.0` (the same versions supported by mocha 12).
+
 ```
 npm install --save @google-cloud/synthetics-sdk-mocha
 ```
@@ -60,7 +62,7 @@ it('pings my website', async () => {
 
 Deploy function using gcloud
 ```bash
-$ gcloud functions deploy <<service-name>> --gen2 --runtime=nodejs18 --region=<<region>> --source=. --entry-point=SyntheticMochaSuite --trigger-http
+$ gcloud functions deploy <<service-name>> --gen2 --runtime=nodejs22 --region=<<region>> --source=. --entry-point=SyntheticMochaSuite --trigger-http
 ```
 
 The created function may now be used within the Google Cloud Monitoring Synthetics product, where you may set up periodic invocation of the function, who's output will result in metrics, logs, and alerts based off of the results of the test.
