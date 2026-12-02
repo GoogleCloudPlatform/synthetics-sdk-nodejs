@@ -2,6 +2,8 @@ on:
   push:
   pull_request:
 name: ci
+permissions:
+  contents: read
 jobs:
   test:
     runs-on: ubuntu-22.04
@@ -21,3 +23,6 @@ jobs:
         run: npm install -g npm@${{ matrix.npm-version }}
       - run: npm ci --verbose && npm ci --verbose
       - run: npm run test
+        env:
+          # Node 22 strips TypeScript natively, which bypasses ts-mocha's ts-node hook.
+          NODE_OPTIONS: ${{ matrix.node == 22 && '--no-experimental-strip-types' || '' }}
