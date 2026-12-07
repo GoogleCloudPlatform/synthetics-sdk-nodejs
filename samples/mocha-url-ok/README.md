@@ -20,7 +20,7 @@ npx functions-framework --target=SyntheticMochaSuite
 
 The following command deploys this sample to gcp as a cloud function.
 ```
-gcloud functions deploy nodejs-http-function --gen2 --runtime=nodejs18 --region=us-central1 --source=. --entry-point=SyntheticMochaSuite --trigger-http
+gcloud functions deploy nodejs-http-function --gen2 --runtime=nodejs22 --region=us-central1 --source=. --entry-point=SyntheticMochaSuite --trigger-http
 ```
 
 ## Running Local Synthetics SDK Changes
